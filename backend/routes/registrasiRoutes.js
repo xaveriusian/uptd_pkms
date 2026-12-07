@@ -200,13 +200,17 @@ router.post("/verify-face", async (req, res) => {
       }
     }
 
+    const formattedBestScore =
+      bestScore >= 0 ? Number(bestScore.toFixed(4)) : 0;
+
     if (bestMatch && bestScore >= 0.78) {
       const fotoUrl = await resolveFotoUrl(req, bestMatch.foto);
 
       return res.json({
         ok: true,
         matched: true,
-        similarity: Number(bestScore.toFixed(4)),
+        similarity: formattedBestScore,
+        best_similarity: formattedBestScore,
         client: {
           id: bestMatch.id,
           nama: bestMatch.nama,
@@ -217,7 +221,11 @@ router.post("/verify-face", async (req, res) => {
       });
     }
 
-    res.json({ ok: true, matched: false });
+    res.json({
+      ok: true,
+      matched: false,
+      best_similarity: formattedBestScore,
+    });
   } catch (error) {
     console.error(error);
     res

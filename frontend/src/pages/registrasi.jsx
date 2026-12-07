@@ -6,7 +6,7 @@ import * as ui from "../ui.js";
 import { sessionUptd } from "../session.js";
 import { api } from "../api.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import FaceVerificationModal from "../components/FaceVerificationModal.jsx";
+import FaceVerificationSection from "../components/FaceVerificationSection.jsx";
 
 const STEPS = [
   { id: "registrasi-i", roman: "I", label: "Nomor", icon: Hash },
@@ -147,7 +147,6 @@ export default function Registrasi() {
   const lockNomor = useRef(false);
   const [editingId, setEditingId] = useState("");
   const [savedDokumen, setSavedDokumen] = useState({});
-  const [faceModalOpen, setFaceModalOpen] = useState(false);
   const [faceEmbedding, setFaceEmbedding] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [sequences, setSequences] = useState(null);
@@ -460,6 +459,20 @@ export default function Registrasi() {
         </div>
 
         <form className="contents" onSubmit={handleSubmit}>
+          <FaceVerificationSection
+            previewUrl={previewUrl}
+            onComplete={({ file, embedding }) => {
+              if (file) {
+                setPhoto(file);
+                setPreviewUrl(URL.createObjectURL(file));
+              }
+              setFaceEmbedding(embedding ?? null);
+            }}
+            onMatchSelect={(clientId) => {
+              loadClientById(clientId);
+            }}
+            onManualFallback={() => fileInputRef.current?.click()}
+          />
           <Stepper steps={STEPS} label="Bagian registrasi" />
           <div className={ui.formCard}>
           <div className="flex flex-col gap-4 border-b border-stone-200 pb-4">
@@ -498,14 +511,6 @@ export default function Registrasi() {
 
                     <button
                       type="button"
-                      onClick={() => setFaceModalOpen(true)}
-                      className={ui.link}
-                    >
-                      Verifikasi Identitas (Kamera)
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={openCamera}
                       className={ui.link}
                     >
@@ -525,14 +530,6 @@ export default function Registrasi() {
                 {/* Change photo options */}
                 {photo && !cameraOpen && (
                   <div className="flex flex-col gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setFaceModalOpen(true)}
-                      className={ui.link}
-                    >
-                      Verifikasi Identitas (Kamera)
-                    </button>
-
                     <button
                       type="button"
                       onClick={openCamera}
@@ -561,23 +558,6 @@ export default function Registrasi() {
                 />
 
                 <canvas ref={canvasRef} className="hidden" />
-
-                <FaceVerificationModal
-                  open={faceModalOpen}
-                  onClose={() => setFaceModalOpen(false)}
-                  onComplete={({ file, embedding }) => {
-                    setFaceModalOpen(false);
-                    if (file) {
-                      setPhoto(file);
-                      setPreviewUrl(URL.createObjectURL(file));
-                    }
-                    setFaceEmbedding(embedding ?? null);
-                  }}
-                  onMatchSelect={(clientId) => {
-                    setFaceModalOpen(false);
-                    loadClientById(clientId);
-                  }}
-                />
 
                 {/* Camera Modal */}
                 {cameraOpen && (
