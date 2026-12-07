@@ -31,7 +31,10 @@ CREATE TABLE klien (
 );
 
 ALTER TABLE klien
-ADD COLUMN IF NOT EXISTS foto VARCHAR(255)
+ADD COLUMN IF NOT EXISTS foto VARCHAR(255);
+
+ALTER TABLE klien
+ADD COLUMN IF NOT EXISTS face_embedding JSONB;
 
 CREATE TABLE fisik_klien (
   id               SERIAL PRIMARY KEY,
@@ -212,4 +215,25 @@ CREATE TABLE reunifikasi_keluarga (
         ON DELETE CASCADE,
     nama VARCHAR(255) NOT NULL,
     alamat TEXT
+);
+
+CREATE TABLE IF NOT EXISTS rehab (
+    id SERIAL PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS terminasi (
+    id SERIAL PRIMARY KEY,
+    klien_id INTEGER NOT NULL REFERENCES klien(id) ON DELETE CASCADE,
+    nama_pekerja_sosial VARCHAR(100),
+    tanggal_awal_pelayanan DATE,
+    tanggal_akhir_pelayanan DATE,
+    alasan_pemberian_pelayanan TEXT,
+    intervensi_kegiatan TEXT,
+    alasan_terminasi TEXT,
+    rujukan TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

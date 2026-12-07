@@ -8,6 +8,10 @@ const asesmenRoutes = require("./routes/asesmenRoutes");
 const registrasiRoutes = require("./routes/registrasiRoutes");
 const rehabLogin = require("./routes/rehabRoutes");
 const path = require("path");
+const fs = require("fs");
+
+const uploadsDir = path.join(__dirname, "uploads");
+fs.mkdirSync(uploadsDir, { recursive: true });
 
 const app = express();
 app.use(cors());
@@ -26,7 +30,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use(
   "/uploads",
-  express.static(path.join(__dirname, "uploads"))
+  express.static(uploadsDir)
 );
 
 app.get("/api/dashboard", async (req, res) => {

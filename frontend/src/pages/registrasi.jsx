@@ -6,6 +6,7 @@ import * as ui from "../ui.js";
 import { sessionUptd } from "../session.js";
 import { api } from "../api.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import FaceVerificationModal from "../components/FaceVerificationModal.jsx";
 
 const STEPS = [
   { id: "registrasi-i", roman: "I", label: "Nomor", icon: Hash },
@@ -146,6 +147,8 @@ export default function Registrasi() {
   const lockNomor = useRef(false);
   const [editingId, setEditingId] = useState("");
   const [savedDokumen, setSavedDokumen] = useState({});
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
+  const [faceEmbedding, setFaceEmbedding] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [sequences, setSequences] = useState(null);
   const [message, setMessage] = useState("");
@@ -175,6 +178,39 @@ export default function Registrasi() {
     };
   }, []);
 
+  function applyLoadedClient(clientId, data) {
+    lockNomor.current = true;
+    setEditingId(String(clientId));
+    setForm((current) => {
+      const next = { ...current };
+      for (const key of Object.keys(current)) {
+        if (data.form?.[key] !== undefined && data.form?.[key] !== null) {
+          next[key] = data.form[key];
+        }
+      }
+      next.nama_petugas_penerima = loggedInPetugas();
+      return next;
+    });
+    const saved = {};
+    for (const [name] of DOKUMEN) {
+      if (data.form?.[name]) saved[name] = true;
+    }
+    setSavedDokumen(saved);
+    if (data.form?.foto_url) setPreviewUrl(data.form.foto_url);
+  }
+
+  async function loadClientById(clientId) {
+    try {
+      const res = await fetch(api(`/api/registrasi/klien/${clientId}`));
+      const data = await res.json();
+      if (data?.ok) {
+        applyLoadedClient(clientId, data);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   useEffect(() => {
     if (!requestedId) return undefined;
     let ignore = false;
@@ -182,24 +218,7 @@ export default function Registrasi() {
       .then((res) => res.json())
       .then((data) => {
         if (ignore || !data.ok) return;
-        lockNomor.current = true;
-        setEditingId(requestedId);
-        setForm((current) => {
-          const next = { ...current };
-          for (const key of Object.keys(current)) {
-            if (data.form?.[key] !== undefined && data.form?.[key] !== null) {
-              next[key] = data.form[key];
-            }
-          }
-          next.nama_petugas_penerima = loggedInPetugas();
-          return next;
-        });
-        const saved = {};
-        for (const [name] of DOKUMEN) {
-          if (data.form?.[name]) saved[name] = true;
-        }
-        setSavedDokumen(saved);
-        if (data.form?.foto_url) setPreviewUrl(data.form.foto_url);
+        applyLoadedClient(requestedId, data);
       })
       .catch(() => {});
     return () => {
@@ -394,6 +413,10 @@ export default function Registrasi() {
         formData.append("foto", photo);
       }
 
+      if (faceEmbedding) {
+        formData.append("face_embedding", JSON.stringify(faceEmbedding));
+      }
+
       const res = await fetch(api("/api/registrasi"), {
         method: "POST",
         body: formData,
@@ -475,6 +498,14 @@ export default function Registrasi() {
 
                     <button
                       type="button"
+                      onClick={() => setFaceModalOpen(true)}
+                      className={ui.link}
+                    >
+                      Verifikasi Identitas (Kamera)
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={openCamera}
                       className={ui.link}
                     >
@@ -494,6 +525,14 @@ export default function Registrasi() {
                 {/* Change photo options */}
                 {photo && !cameraOpen && (
                   <div className="flex flex-col gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setFaceModalOpen(true)}
+                      className={ui.link}
+                    >
+                      Verifikasi Identitas (Kamera)
+                    </button>
+
                     <button
                       type="button"
                       onClick={openCamera}
@@ -522,6 +561,23 @@ export default function Registrasi() {
                 />
 
                 <canvas ref={canvasRef} className="hidden" />
+
+                <FaceVerificationModal
+                  open={faceModalOpen}
+                  onClose={() => setFaceModalOpen(false)}
+                  onComplete={({ file, embedding }) => {
+                    setFaceModalOpen(false);
+                    if (file) {
+                      setPhoto(file);
+                      setPreviewUrl(URL.createObjectURL(file));
+                    }
+                    setFaceEmbedding(embedding ?? null);
+                  }}
+                  onMatchSelect={(clientId) => {
+                    setFaceModalOpen(false);
+                    loadClientById(clientId);
+                  }}
+                />
 
                 {/* Camera Modal */}
                 {cameraOpen && (

@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require("../db");
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
 
 const {
@@ -119,6 +120,112 @@ function nikError(value, label) {
   return "";
 }
 
+function hasS3Bucket() {
+  return Boolean(BUCKET && String(BUCKET).trim() !== "");
+}
+
+async function resolveFotoUrl(req, key) {
+  if (!key) return null;
+  if (hasS3Bucket()) {
+    return getSignedUrl(
+      s3,
+      new GetObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+      }),
+      { expiresIn: 3600 },
+    );
+  }
+  return `${req.protocol}://${req.get("host")}/uploads/${key}`;
+}
+
+function parseFaceEmbedding(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) return null;
+  if (!parsed.every((n) => typeof n === "number" && Number.isFinite(n))) {
+    return null;
+  }
+  return parsed;
+}
+
+function cosineSimilarity(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) {
+    return 0;
+  }
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i];
+    normA += a[i] * a[i];
+    normB += b[i] * b[i];
+  }
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  return denom === 0 ? 0 : dot / denom;
+}
+
+router.post("/verify-face", async (req, res) => {
+  const embedding = parseFaceEmbedding(req.body?.embedding);
+  if (!embedding) {
+    return res
+      .status(400)
+      .json({ ok: false, message: "Embedding wajah tidak valid." });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT id, nama, nik, uptd, foto, face_embedding
+       FROM klien
+       WHERE face_embedding IS NOT NULL`,
+    );
+
+    let bestMatch = null;
+    let bestScore = -1;
+
+    for (const row of result.rows) {
+      const candidate = parseFaceEmbedding(row.face_embedding);
+      if (!candidate) continue;
+      const score = cosineSimilarity(embedding, candidate);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = row;
+      }
+    }
+
+    if (bestMatch && bestScore >= 0.78) {
+      const fotoUrl = await resolveFotoUrl(req, bestMatch.foto);
+
+      return res.json({
+        ok: true,
+        matched: true,
+        similarity: Number(bestScore.toFixed(4)),
+        client: {
+          id: bestMatch.id,
+          nama: bestMatch.nama,
+          nik: bestMatch.nik,
+          uptd: bestMatch.uptd,
+          foto_url: fotoUrl,
+        },
+      });
+    }
+
+    res.json({ ok: true, matched: false });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ ok: false, message: "Verifikasi wajah gagal diproses." });
+  }
+});
+
 router.get("/klien", async (req, res) => {
   const uptd = String(req.query.uptd) === "0" ? 0 : 1;
   try {
@@ -225,19 +332,7 @@ router.get("/klien/:id", async (req, res) => {
     const intake = registrasi.rows[0];
     const parsed = splitNomor(record.no_registrasi);
 
-    let fotoUrl = null;
-    if (person.foto) {
-      fotoUrl = await getSignedUrl(
-        s3,
-        new GetObjectCommand({
-          Bucket: BUCKET,
-          Key: person.foto,
-        }),
-        {
-          expiresIn: 3600,
-        },
-      );
-    }
+    const fotoUrl = await resolveFotoUrl(req, person.foto);
 
     res.json({
       ok: true,
@@ -285,6 +380,7 @@ router.get("/klien/:id", async (req, res) => {
 
 router.post("/",  handlePhotoUpload, async (req, res) => {
   let uploadedFotoKey = null;
+  let uploadedLocalPath = null;
   const body = req.body ?? {};
   const nama = blank(body.nama);
 
@@ -368,28 +464,40 @@ router.post("/",  handlePhotoUpload, async (req, res) => {
     let foto = null;
 
     if (req.file) {
-    const extension = path.extname(req.file.originalname).toLowerCase();
+      const extension = path.extname(req.file.originalname).toLowerCase() || ".jpg";
+      const key = `klien/${crypto.randomUUID()}${extension}`;
 
-    uploadedFotoKey = `klien/${crypto.randomUUID()}${extension}`;
+      if (hasS3Bucket()) {
+        uploadedFotoKey = key;
+        await s3.send(
+          new PutObjectCommand({
+            Bucket: BUCKET,
+            Key: uploadedFotoKey,
+            Body: req.file.buffer,
+            ContentType: req.file.mimetype,
+          })
+        );
+      } else {
+        const localPath = path.join(__dirname, "..", "uploads", key);
+        await fs.promises.mkdir(path.dirname(localPath), { recursive: true });
+        await fs.promises.writeFile(localPath, req.file.buffer);
+        uploadedLocalPath = localPath;
+      }
 
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: BUCKET,
-        Key: uploadedFotoKey,
-        Body: req.file.buffer,
-        ContentType: req.file.mimetype,
-      })
-    );
+      foto = key;
+    }
 
-    foto = uploadedFotoKey;
-  }
+    const faceEmbedding = parseFaceEmbedding(body.face_embedding);
+    const faceEmbeddingJson = faceEmbedding ? JSON.stringify(faceEmbedding) : null;
 
     const requestedId = Number(body.id_klien);
     let idKlien;
     if (Number.isInteger(requestedId) && requestedId > 0) {
       const updated = await db.query(
         `UPDATE klien
-         SET nama = $1, nik = $2, tanggal_lahir = $3, jenis_kelamin = $4, alamat = $5, foto = COALESCE($6, foto)
+         SET nama = $1, nik = $2, tanggal_lahir = $3, jenis_kelamin = $4, alamat = $5,
+             foto = COALESCE($6, foto),
+             face_embedding = COALESCE($8::jsonb, face_embedding)
          WHERE id = $7
          RETURNING id`,
         [
@@ -400,6 +508,7 @@ router.post("/",  handlePhotoUpload, async (req, res) => {
           blank(body.alamat),
           foto,
           requestedId,
+          faceEmbeddingJson,
         ],
       );
       if (!updated.rows[0]) {
@@ -411,8 +520,8 @@ router.post("/",  handlePhotoUpload, async (req, res) => {
       idKlien = updated.rows[0].id;
     } else {
       const inserted = await db.query(
-        `INSERT INTO klien (nama, nik, tanggal_lahir, jenis_kelamin, alamat, foto, uptd)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO klien (nama, nik, tanggal_lahir, jenis_kelamin, alamat, foto, uptd, face_embedding)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
          RETURNING id`,
         [
           nama,
@@ -422,6 +531,7 @@ router.post("/",  handlePhotoUpload, async (req, res) => {
           blank(body.alamat),
           foto,
           String(body.uptd) === "0" ? 0 : 1,
+          faceEmbeddingJson,
         ],
       );
       idKlien = inserted.rows[0].id;
@@ -520,6 +630,14 @@ router.post("/",  handlePhotoUpload, async (req, res) => {
       );
     } catch (deleteError) {
       console.error("Failed to delete uploaded photo:", deleteError);
+    }
+  }
+
+  if (uploadedLocalPath) {
+    try {
+      await fs.promises.unlink(uploadedLocalPath);
+    } catch (deleteError) {
+      console.error("Failed to delete local uploaded photo:", deleteError);
     }
   }
 
