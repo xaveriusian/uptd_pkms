@@ -30,20 +30,20 @@ const LIVENESS_CARDS = [
 function StageBadge({ status }) {
   if (status === "done") {
     return (
-      <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+      <span className="inline-flex items-center rounded-full bg-forest px-2.5 py-0.5 text-xs font-[650] text-ivory">
         ✓ OK
       </span>
     );
   }
   if (status === "active") {
     return (
-      <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+      <span className="inline-flex items-center rounded-full bg-gold px-2.5 py-0.5 text-xs font-[650] text-forest">
         MENDETEKSI...
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
+    <span className="inline-flex items-center rounded-full bg-[#efe8db] px-2.5 py-0.5 text-xs font-[650] text-muted">
       MENUNGGU
     </span>
   );
@@ -486,50 +486,52 @@ export default function FaceVerificationSection({
   };
 
   return (
-    <section className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-stone-900">
+    <section className={ui.formCard}>
+      <div className="flex flex-col gap-3">
+        <h2 className={ui.section}>
           Foto Wajah &amp; Pemeriksaan Face Liveness
         </h2>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className={ui.note}>
           Opsional untuk pendataan tanpa identitas. Jika kamera tidak tersedia,
           pendataan tetap dapat dilanjutkan.
         </p>
       </div>
 
-      <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-900">
-        <strong>Privasi &amp; Persetujuan:</strong> Foto wajah hanya disimpan
-        secara privat untuk dokumentasi layanan sosial, tidak dibagikan ke
-        layanan pihak ketiga, dan hasil liveness bukan satu-satunya dasar
-        pemberian bantuan.
+      <div className={`${ui.member} text-base leading-normal text-ink`}>
+        <strong className="font-[650] text-forest">Privasi &amp; Persetujuan:</strong>{" "}
+        Foto wajah hanya disimpan secara privat untuk dokumentasi layanan sosial,
+        tidak dibagikan ke layanan pihak ketiga, dan hasil liveness bukan
+        satu-satunya dasar pemberian bantuan.
       </div>
 
       {matchResult && (
-        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
-          <p className="text-sm font-semibold text-amber-900">
+        <div className={ui.member}>
+          <p className="m-0 text-base font-[650] text-gold-ink">
             Wajah Cocok Ditemukan ({Math.round(matchResult.similarity * 100)}%)
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             {matchResult.client.foto_url ? (
               <img
                 src={matchResult.client.foto_url}
                 alt={matchResult.client.nama}
-                className="h-20 w-20 rounded-lg border border-stone-200 object-cover"
+                className={ui.photo}
               />
             ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-stone-200 text-xs text-stone-500">
+              <div className={`${ui.photo} text-sm`}>
                 Tanpa Foto
               </div>
             )}
-            <div className="space-y-1 text-sm text-stone-800">
-              <p className="text-base font-semibold">{matchResult.client.nama}</p>
-              <p>NIK: {matchResult.client.nik || "-"}</p>
-              <span className="inline-block rounded bg-stone-200 px-2 py-0.5 text-xs font-medium text-stone-700">
+            <div className="flex flex-col gap-1 text-base text-ink">
+              <p className="m-0 font-serif text-[22px] font-medium tracking-[-0.02em] text-forest">
+                {matchResult.client.nama}
+              </p>
+              <p className={ui.note}>NIK: {matchResult.client.nik || "-"}</p>
+              <span className="mt-1 inline-flex w-fit rounded-full border border-line-strong bg-ivory px-2.5 py-0.5 text-sm font-[650] text-forest">
                 Unit: {matchResult.client.uptd === 1 ? "UPTD" : "Rehab"}
               </span>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => {
@@ -567,7 +569,7 @@ export default function FaceVerificationSection({
             <button
               type="button"
               onClick={startVerification}
-              className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-emerald-800"
+              className={ui.formSubmit}
             >
               {previewUrl
                 ? "Ulangi Verifikasi Wajah"
@@ -576,7 +578,7 @@ export default function FaceVerificationSection({
             <button
               type="button"
               onClick={onManualFallback}
-              className="rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              className={ui.quietBtn}
             >
               Lewati Kamera (Pendataan Manual)
             </button>
@@ -587,9 +589,9 @@ export default function FaceVerificationSection({
               <img
                 src={previewUrl}
                 alt="Preview Wajah Klien"
-                className="h-16 w-16 rounded-lg border border-stone-200 object-cover"
+                className={ui.photo}
               />
-              <span className="text-xs font-medium text-emerald-700">
+              <span className="text-base font-[650] text-forest">
                 Foto wajah siap disimpan
               </span>
             </div>
@@ -603,7 +605,7 @@ export default function FaceVerificationSection({
         >
           {/* Kolom 1 — Kamera Aktif */}
           <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-lg bg-black">
+            <div className="relative overflow-hidden rounded-[14px] border border-line-strong bg-forest-deep">
               <video
                 ref={videoRef}
                 autoPlay
@@ -632,9 +634,9 @@ export default function FaceVerificationSection({
             <canvas ref={captureCanvasRef} className="hidden" />
 
             {cameraError ? (
-              <p className="text-sm text-red-600">{cameraError}</p>
+              <p className="m-0 text-base font-[650] text-[#8c2f2f]">{cameraError}</p>
             ) : (
-              <p className="text-center text-sm font-medium text-stone-700">
+              <p className="m-0 text-center text-base font-[650] text-ink">
                 {statusText}
               </p>
             )}
@@ -656,7 +658,7 @@ export default function FaceVerificationSection({
                 type="button"
                 onClick={handleCloseCamera}
                 disabled={verifying}
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-100"
+                className="cursor-pointer rounded-full border border-[#e4c8c8] bg-[#fbf4f4] px-4 py-2.5 font-[inherit] text-base font-[650] text-[#8c2f2f] hover:bg-[#f6e8e8] disabled:cursor-progress disabled:opacity-65"
               >
                 Tutup Kamera
               </button>
@@ -676,19 +678,19 @@ export default function FaceVerificationSection({
                 return (
                   <div
                     key={card.id}
-                    className={`flex flex-col justify-between rounded-lg border p-3 ${
+                    className={`flex flex-col justify-between rounded-2xl border p-3.5 ${
                       status === "done"
-                        ? "border-emerald-300 bg-emerald-50/70"
+                        ? "border-forest bg-[#f4f7f5]"
                         : status === "active"
-                          ? "border-blue-300 bg-blue-50/70"
-                          : "border-stone-200 bg-stone-50"
+                          ? "border-[#c4a35a] bg-[#fbf6ea]"
+                          : "border-line bg-[#fbf8f2]"
                     }`}
                   >
                     <div>
-                      <p className="text-xs font-semibold text-stone-900">
+                      <p className="m-0 text-base font-[650] text-forest">
                         {card.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-stone-500">
+                      <p className="mt-0.5 text-sm text-muted">
                         {card.subtitle}
                       </p>
                     </div>
@@ -701,17 +703,17 @@ export default function FaceVerificationSection({
             </div>
 
             {step === 5 && (
-              <div className="space-y-2.5 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
-                <p className="text-xs font-semibold text-emerald-900">
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-forest bg-[#f4f7f5] p-3.5">
+                <p className="m-0 text-base font-[650] text-forest">
                   Verifikasi Liveness Berhasil! Silakan posisikan wajah lurus
                   menghadap kamera dan buka mata, lalu tekan tombol Ambil Foto.
                 </p>
 
                 <div
-                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  className={`inline-flex w-fit items-center rounded-full px-2.5 py-1 text-sm font-[650] ${
                     readyToCapture
-                      ? "bg-emerald-200 text-emerald-900"
-                      : "bg-amber-200 text-amber-900"
+                      ? "bg-forest text-ivory"
+                      : "bg-gold text-forest"
                   }`}
                 >
                   {readyToCapture
@@ -724,7 +726,7 @@ export default function FaceVerificationSection({
                     type="button"
                     onClick={handleManualCaptureNow}
                     disabled={verifying}
-                    className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
+                    className={ui.formSubmit}
                   >
                     Ambil Foto Identitas Sekarang
                   </button>
@@ -732,7 +734,7 @@ export default function FaceVerificationSection({
                     type="button"
                     onClick={startAutoCountdown}
                     disabled={verifying || countdown !== null}
-                    className="rounded-lg border border-emerald-700 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50"
+                    className={`${ui.quietBtn} disabled:cursor-progress disabled:opacity-65`}
                   >
                     {countdown !== null
                       ? `Mengambil dalam ${countdown}...`
@@ -746,7 +748,7 @@ export default function FaceVerificationSection({
               type="button"
               onClick={handleBypass}
               disabled={verifying}
-              className="w-full rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              className="w-full cursor-pointer rounded-full border border-[#c4a35a] bg-[#fbf6ea] px-4 py-2.5 font-[inherit] text-base font-[650] text-gold-ink hover:bg-[#f6edd6] disabled:cursor-progress disabled:opacity-65"
             >
               Lewati Tantangan (Kondisi Darurat / Tidak Kooperatif)
             </button>
@@ -754,53 +756,53 @@ export default function FaceVerificationSection({
 
           {/* Kolom 3 — DEV MODE: Akurasi & Kalkulasi */}
           {DEV_MODE && (
-            <div className="flex flex-col gap-2.5 rounded-lg border border-amber-300 bg-amber-50/60 p-3 text-xs text-stone-800">
-              <div className="rounded bg-amber-200/80 px-2.5 py-1.5 text-[11px] font-bold text-amber-950">
-                DEV MODE — INFORMASI PENGEMBANGAN (MATIKAN VIA
-                VITE_DEV_LIVENESS_DEBUG=false SAAT LIVE)
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-[#c4a35a] bg-[#fbf6ea] p-3.5 text-sm text-ink">
+              <div className="rounded-xl bg-gold px-2.5 py-1.5 text-xs font-[650] tracking-[0.04em] text-forest uppercase">
+                Dev mode — informasi pengembangan (matikan via
+                VITE_DEV_LIVENESS_DEBUG=false saat live)
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded border border-amber-200 bg-white p-2">
-                  <span className="block text-[11px] text-stone-500">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
+                  <span className="block text-xs font-[650] tracking-[0.04em] text-muted uppercase">
                     Skor Deteksi (faceScore)
                   </span>
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-sm font-[650] text-forest">
                     {devMetrics.faceScore}%
                   </span>
                 </div>
-                <div className="rounded border border-amber-200 bg-white p-2">
-                  <span className="block text-[11px] text-stone-500">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
+                  <span className="block text-xs font-[650] tracking-[0.04em] text-muted uppercase">
                     Proporsi Lebar Wajah
                   </span>
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-sm font-[650] text-forest">
                     {devMetrics.boxWidthPct}% (target ≥ 32%)
                   </span>
                 </div>
-                <div className="rounded border border-amber-200 bg-white p-2">
-                  <span className="block text-[11px] text-stone-500">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
+                  <span className="block text-xs font-[650] tracking-[0.04em] text-muted uppercase">
                     Arah Terpetakan &amp; Yaw / Pitch
                   </span>
-                  <span className="font-mono text-xs font-semibold">
+                  <span className="font-mono text-xs font-[650] text-forest">
                     {devMetrics.mappedDirection} | {devMetrics.yawRad} rad (
                     {yawDeg}°) / {devMetrics.pitchRad} rad ({pitchDeg}°)
                   </span>
                 </div>
-                <div className="rounded border border-amber-200 bg-white p-2">
-                  <span className="block text-[11px] text-stone-500">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
+                  <span className="block text-xs font-[650] tracking-[0.04em] text-muted uppercase">
                     Waktu Ekstraksi
                   </span>
-                  <span className="font-mono text-sm font-semibold">
+                  <span className="font-mono text-sm font-[650] text-forest">
                     {devMetrics.extractMs} ms
                   </span>
                 </div>
               </div>
 
-              <div className="rounded border border-amber-200 bg-white p-2">
-                <span className="block text-[11px] text-stone-500">
+              <div className="rounded-xl border border-line bg-paper p-2.5">
+                <span className="block text-xs font-[650] tracking-[0.04em] text-muted uppercase">
                   Skor Kecocokan Database (Threshold 0.78 / 78%)
                 </span>
-                <div className="mt-0.5 flex items-center justify-between font-mono text-xs font-semibold">
+                <div className="mt-0.5 flex items-center justify-between font-mono text-xs font-[650]">
                   <span>
                     {devMetrics.bestSimilarity !== null
                       ? `${devMetrics.bestSimilarity.toFixed(4)} (${(
@@ -811,10 +813,10 @@ export default function FaceVerificationSection({
                   <span
                     className={
                       devMetrics.matchStatus === "COCOK"
-                        ? "text-emerald-700"
+                        ? "text-forest"
                         : devMetrics.matchStatus === "TIDAK COCOK"
-                          ? "text-red-700"
-                          : "text-stone-600"
+                          ? "text-[#8c2f2f]"
+                          : "text-muted"
                     }
                   >
                     {devMetrics.matchStatus}
@@ -822,14 +824,14 @@ export default function FaceVerificationSection({
                 </div>
               </div>
 
-              <div className="rounded border border-amber-200 bg-white p-2">
-                <span className="block font-semibold text-stone-700">
+              <div className="rounded-xl border border-line bg-paper p-2.5">
+                <span className="block font-[650] text-forest">
                   Rumus Cosine Similarity:
                 </span>
-                <code className="mt-1 block font-mono text-[11px] text-stone-900">
+                <code className="mt-1 block font-mono text-xs text-ink">
                   S(A, B) = (A · B) / (||A|| × ||B||)
                 </code>
-                <p className="mt-1 text-[11px] text-stone-600">
+                <p className="mt-1 text-sm text-muted">
                   A = vektor 1024-dimensi wajah kamera saat ini, B = vektor
                   wajah tersimpan di PostgreSQL.
                 </p>
